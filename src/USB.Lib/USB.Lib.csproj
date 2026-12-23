@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SharpAstro.Usb</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsTrimmable>true</IsTrimmable>
+    <!-- LibraryImport (source-generated, AOT-clean) for cfgmgr32 and libc. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <!-- AssemblyVersion is major.minor.0.0, DERIVED from the one place the number is written
+         (VersionMajorMinor in the repo-root Directory.Build.props). Bump it THERE. -->
+    <AssemblyVersion>$(VersionMajorMinor).0.0</AssemblyVersion>
+    <PackageId>SharpAstro.Usb</PackageId>
+    <Description>The computer's USB devices as a tree of hubs and ports, and every arrival and removal as it happens, on Windows and Linux with no native library to deploy. A device that drops off and comes back between two looks is still reported, with the times the system recorded.</Description>
+    <PackageTags>usb;hotplug;hub;device-tree;astronomy</PackageTags>
+    <Authors>Sebastian Godelet</Authors>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/SharpAstro/USB.Lib.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="USB.Lib.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

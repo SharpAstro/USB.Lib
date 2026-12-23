@@ -1,0 +1,36 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- THE version for this repo, and the only place it is written. CI reads it back
+         (dotnet msbuild -getProperty:VersionMajorMinor) and appends the run number, so a release
+         bump is this one line. 1.0 is the device tree and its arrivals and
+         removals (U2 and the core of U1 in docs/plans/usb-lib.md of tianwen). -->
+    <VersionMajorMinor>1.0</VersionMajorMinor>
+    <!-- Local builds get Major.Minor.0; CI passes -p:Version=Major.Minor.<run><attempt>+<sha>, and
+         the condition lets it win. -->
+    <VersionPrefix Condition="'$(VersionPrefix)' == ''">$(VersionMajorMinor).0</VersionPrefix>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <CreateHardLinksForCopyLocalIfPossible>true</CreateHardLinksForCopyLocalIfPossible>
+    <CreateHardLinksForCopyFilesToOutputDirectoryIfPossible>true</CreateHardLinksForCopyFilesToOutputDirectoryIfPossible>
+    <CreateHardLinksForCopyAdditionalFilesIfPossible>true</CreateHardLinksForCopyAdditionalFilesIfPossible>
+    <CreateHardLinksForAdditionalFilesIfPossible>true</CreateHardLinksForAdditionalFilesIfPossible>
+    <CreateHardLinksForPublishFilesIfPossible>true</CreateHardLinksForPublishFilesIfPossible>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- Ship the /// comments in the package so consumers get IntelliSense. Keyed on the name
+         rather than IsPackable, which the other projects set in their own csproj, after this file is
+         read. CS1591 (public member without a comment) and CS1573 (a parameter without a
+         <param> when its siblings have one) are silenced: the point is to ship the docs that
+         exist, not to demand them everywhere. Broken crefs and paramrefs still warn. -->
+    <GenerateDocumentationFile Condition="'$(MSBuildProjectName)' == 'USB.Lib'">true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+</Project>

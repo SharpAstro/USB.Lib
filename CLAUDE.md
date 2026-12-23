@@ -1,0 +1,40 @@
+# CLAUDE.md
+
+The computer's USB tree and its arrivals and removals (`SharpAstro.Usb`, package `SharpAstro.Usb`). The design and its
+phasing live in tianwen's `docs/plans/usb-lib.md`; the README states the contract. Follows the SharpAstro library pattern
+(`../.github/docs/dotnet-ci-pattern.md`): the version is the one `<VersionMajorMinor>` in `Directory.Build.props`.
+
+## Build and test
+
+```bash
+dotnet build
+dotnet test --project src/USB.Lib.Tests            # Microsoft.Testing.Platform (global.json)
+dotnet run --project src/USB.Lib.Tool -- --once    # this computer's own tree
+```
+
+The tests are all in memory. The platforms' real calls are made by the tool only, which CI runs once on each system. What a
+notification does on real hardware is known from a bench run of the tool, and is written under "Measured" below.
+
+## Layout
+
+- `UsbDevices` (`Read`, `WatchAsync`), `UsbTree`, `UsbDevice`, `UsbChange`, `UsbException`: the public API.
+- `UsbWatch` and `UsbDiff`: the watch, once for every platform. `IUsbBackend` is the seam.
+- `Windows/`: cfgmgr32 through `LibraryImport`. `Linux/`: sysfs behind `ILinuxFileSystem`, and a netlink socket.
+
+## Rules that bite
+
+- **A notification is only a reason to read the tree again.** A backend never reports an arrival or a removal itself.
+  Adding a platform means a read and a "something may have changed", nothing more.
+- **`UsbDevice.Attachment` is what finds a device that left and came back between two reads.** It has to change on every
+  attachment: Windows' arrival time, Linux' `devnum`. A platform without one misses hub resets.
+- **Subscribe before the first read**, or a device that arrives between the two is missed.
+- **Windows needs both kinds of notification.** The interface goes as soon as a device is pulled; its instance is removed
+  only when every program has closed it. The instance starts after its driver is loaded, which is after its interface came.
+- **Never unregister a Windows notification from its own callback**: the call waits for that callback.
+- **Parsing is pure and platform-neutral**, so it is tested on every system.
+- **Nothing here knows an astronomy device**, or any vendor's.
+
+## Measured
+
+Nothing on hardware yet beyond reading a tree. To check on a bench, on Windows and on Linux: a device pulled and plugged in
+again, a hub with devices on it power-cycled, and a device pulled while a program holds it open.

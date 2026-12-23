@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/USB.Lib/USB.Lib.csproj" />
+    <Project Path="src/USB.Lib.Tests/USB.Lib.Tests.csproj" />
+    <Project Path="src/USB.Lib.Tool/USB.Lib.Tool.csproj" />
+  </Folder>
+</Solution>
