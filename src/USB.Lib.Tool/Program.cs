@@ -52,7 +52,9 @@ static string Describe(UsbDevice device)
     var system = device.SystemName is { } name && name != device.DisplayName ? $" [{name}]" : "";
     var serial = device.SerialNumber is { } text ? $" serial {text}" : "";
     var since = device.ArrivedAt is { } at ? $" since {at.ToLocalTime():yyyy-MM-dd HH:mm:ss}" : "";
-    return $"{port}{ids}{device.DisplayName}{system}{(device.IsHub ? " (hub)" : "")}{serial}{since}";
+    // Two sockets of one computer can otherwise print the same: the same port of a root hub of the same name.
+    var location = device.LocationPath is { } path ? $" at {path}" : "";
+    return $"{port}{ids}{device.DisplayName}{system}{(device.IsHub ? " (hub)" : "")}{serial}{since}{location}";
 }
 
 /// <summary>The watch's own lines beside the changes, so that a run on a bench says whether Windows or Linux told it anything.</summary>

@@ -42,5 +42,12 @@ notification does on real hardware is known from a bench run of the tool, and is
   alone called neither a hub. The root hub above them arrived with them: before, that controller was not listed at all.
   The location paths are ACPI ones (`ACPI(_SB_)#ACPI(URS0)#ACPI(USB0)#ACPI(RHUB)#ACPI(PRT0)`), with none through PCI.
 
-Still to check on a bench, on Windows and on Linux: a device pulled and plugged in again, a hub with devices on it
-power-cycled, and a device pulled while a program holds it open.
+- **The same hub pulled, then put in the laptop's other socket (2026-12-24), with the tool watching.** Every change was
+  reported, in order, at the time Windows recorded for it to the millisecond. One pull was three removals over 105 ms and
+  more than one notification: the USB 2 half, then the USB 3 half and the root hub. One plug was three arrivals over
+  307 ms: the root hub, the USB 3 half, the USB 2 half. So whatever is to call that one event has to wait past the first
+  notification. The hub has no serial number, so in the other socket its instance ids were new as well as its location
+  paths (`URS0` became `URS1`), and nothing said that it was the same hub.
+
+Still to check on a bench. On Windows: a hub with devices on it pulled or power-cycled, one that is back before the tree is
+read again, and a device pulled while a program holds it open. On Linux: all of it.
