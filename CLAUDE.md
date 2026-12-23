@@ -49,19 +49,25 @@ notification does on real hardware is known from a bench run of the tool, and is
   notification. The hub has no serial number, so in the other socket its instance ids were new as well as its location
   paths (`URS0` became `URS1`), and nothing said that it was the same hub.
 
-- **The hub pulled and put back into the same socket with a Canon EOS 6D on it (2026-12-24).** Four removals over 64 ms,
-  the camera first, in two notifications. Four arrivals over 2.0 s: the root hub, the hub's USB 3 half, its USB 2 half, and
-  the camera 1.7 s after that. So whatever is to call that one event has to wait far longer for the return than for the pull.
+- **Windows records a hub pulled with a Canon EOS 6D on it 2.5 s late (2026-12-24, 2 of 2).** Its own log (event 1010 in
+  `Microsoft-Windows-Kernel-PnP/Device Management`) had the hub missing at 10:37:17.457 and 10:54:03.260. The removals are of
+  10:37:19.961 and 10:54:05.763, and the watch showed nothing before. The empty hub, and the camera pulled by itself, were
+  recorded within 8 ms. A program using the camera made no difference: live view ran the second time, and failed within 0.1 s
+  of the pull. So a program whose device fails must wait some 3 s before it asks the tree whether the hub went too, and an
+  outage was up to 2.5 s longer than the recorded times say.
+- **One such pull is four removals, and one return four arrivals.** The removals are recorded within 80 ms, the camera first,
+  in two notifications. The return took 2.0 s both times: the root hub, the hub's USB 3 half, its USB 2 half, and the camera
+  1.7 s after that. The camera worked again without being switched off and on.
 - **A device's first time in a socket is one arrival, though Windows stamps it twice.** The 6D reports no serial number, so
   to Windows it is a new device in every socket. Windows installs its driver each time, and starting it afterwards gives it a
   new arrival time (10:31:52.027, then .351; 10:51:03.037, then .307). The first build took that for a drop and reported
   arrived, left, arrived. `IsBeingInstalled` is what tells the two apart. In a socket it had been in, the camera was not
   started either when it was first read, and there the arrival time stayed.
-- **A pulled device can be read once more, stopped.** In that same pull the hub's USB 3 half and the root hub were still listed
-  by the read after the first notification, and not started. So "not started" alone does not say that a device is new.
+- **A pulled device can be read once more, stopped.** In the first of those pulls the hub's USB 3 half and the root hub were
+  still listed by the read after the first notification, and not started. So "not started" alone does not say that a device is
+  new.
 - **The hub's port numbers are its sockets, counted from the cable end.** Three of them checked, 1 to 3.
 - **An arrival comes before the device can be used.** With the driver to install, Windows was done with the 6D 0.3 to 0.5 s
   after it had listed it. A program that opens a device on its arrival has to try again for a moment.
 
-Still to check on a bench. On Windows: a hub that is back before the tree is read again, and a device pulled while a program
-holds it open. On Linux: all of it.
+Still to check on a bench. On Windows: a hub that is back at once, before the removal is recorded. On Linux: all of it.
