@@ -36,7 +36,13 @@ internal static class DeviceProperties
     public static int? UInt32(ReadOnlySpan<byte> bytes)
         => bytes.Length == sizeof(uint) ? unchecked((int)BinaryPrimitives.ReadUInt32LittleEndian(bytes)) : null;
 
-    /// <summary>Whether a device's compatible ids say it is a hub (<c>USB\Class_09...</c>).</summary>
+    /// <summary>
+    /// Whether a device's compatible ids say it is a hub. On a USB 3 host controller they are <c>USB\USB20_HUB</c> or
+    /// <c>USB\USB30_HUB</c> and nothing else (usbhub3.inf), without the device class every other device has there. On an
+    /// older controller it is the class, <c>USB\Class_09</c> (usb.inf).
+    /// </summary>
     public static bool IsHub(IEnumerable<string> compatibleIds)
-        => compatibleIds.Any(static id => id.StartsWith(@"USB\Class_09", StringComparison.OrdinalIgnoreCase));
+        => compatibleIds.Any(static id => id.Equals(@"USB\USB20_HUB", StringComparison.OrdinalIgnoreCase)
+            || id.Equals(@"USB\USB30_HUB", StringComparison.OrdinalIgnoreCase)
+            || id.StartsWith(@"USB\Class_09", StringComparison.OrdinalIgnoreCase));
 }

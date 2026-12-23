@@ -31,8 +31,8 @@ public sealed record UsbDevice(string InstanceId)
 
     /// <summary>
     /// The way to its socket from the host controller down: the location path on Windows
-    /// (<c>PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(2)#USB(3)</c>), the resolved sysfs path on Linux. It stays the same for
-    /// whatever is plugged into that socket.
+    /// (<c>PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(2)#USB(3)</c>, or an ACPI path where the controller is not on PCI), the
+    /// resolved sysfs path on Linux. It stays the same for whatever is plugged into that socket.
     /// </summary>
     public string? LocationPath { get; init; }
 

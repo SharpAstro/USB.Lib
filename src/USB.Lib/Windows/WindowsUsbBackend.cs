@@ -49,7 +49,7 @@ internal sealed unsafe class WindowsUsbBackend : IUsbBackend
             // A root hub's parent is its host controller, on another bus.
             ParentInstanceId = UsbInstanceId.TryParse(parent, out _) ? parent : null,
             Port = id.IsRootHub ? null : DeviceProperties.UInt32(Property(node, DEVPKEY_Device_Address, DEVPROP_TYPE_UINT32)),
-            // The first path runs through PCI; a later one may run through ACPI.
+            // The path through PCI comes first where there is one. An ARM laptop's controllers have only one through ACPI.
             LocationPath = DeviceProperties.Strings(Property(node, DEVPKEY_Device_LocationPaths, DEVPROP_TYPE_STRING_LIST)).FirstOrDefault(),
             IsHub = id.IsRootHub
                 || DeviceProperties.IsHub(DeviceProperties.Strings(Property(node, DEVPKEY_Device_CompatibleIds, DEVPROP_TYPE_STRING_LIST))),
