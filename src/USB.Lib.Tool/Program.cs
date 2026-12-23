@@ -57,7 +57,10 @@ static string Describe(UsbDevice device)
     return $"{port}{ids}{device.DisplayName}{system}{(device.IsHub ? " (hub)" : "")}{serial}{since}{location}";
 }
 
-/// <summary>The watch's own lines beside the changes, so that a run on a bench says whether Windows or Linux told it anything.</summary>
+/// <summary>
+/// The watch's own lines beside the changes, so that a run on a bench says whether Windows or Linux told it anything, and when:
+/// a change is printed with the time the system recorded, which is not when the watch heard of it.
+/// </summary>
 internal sealed class ConsoleLogger : ILogger
 {
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
@@ -65,5 +68,5 @@ internal sealed class ConsoleLogger : ILogger
     public bool IsEnabled(LogLevel logLevel) => true;
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        => Console.WriteLine($"             log      {formatter(state, exception)}");
+        => Console.WriteLine($"{TimeProvider.System.GetLocalNow():HH:mm:ss.fff} log      {formatter(state, exception)}");
 }
