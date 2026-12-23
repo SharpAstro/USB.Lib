@@ -52,10 +52,12 @@ public sealed class WindowsDecodingTests
         DeviceProperties.FileTime(bytes).ShouldBe(Rig.Start);
     }
 
-    [Fact]
-    public void AHubIsKnownByItsClass()
-    {
-        DeviceProperties.IsHub([@"USB\Class_09&SubClass_00&Prot_01", @"USB\Class_09"]).ShouldBeTrue();
-        DeviceProperties.IsHub([@"USB\Class_08&SubClass_06&Prot_50"]).ShouldBeFalse();
-    }
+    [Theory]
+    [InlineData(true, @"USB\USB20_HUB")] // the two halves of a Genesys Logic hub, 05e3:0610 and 05e3:0626, on Windows 11
+    [InlineData(true, @"USB\USB30_HUB")]
+    [InlineData(true, @"USB\Class_09&SubClass_00&Prot_01", @"USB\Class_09&SubClass_00", @"USB\Class_09")] // the older host stack
+    [InlineData(false, @"USB\Class_08&SubClass_06&Prot_50", @"USB\Class_08&SubClass_06", @"USB\Class_08")]
+    [InlineData(false)]
+    public void AHubIsKnownByItsCompatibleIds(bool expected, params string[] compatibleIds)
+        => DeviceProperties.IsHub(compatibleIds).ShouldBe(expected);
 }

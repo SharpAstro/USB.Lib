@@ -36,5 +36,11 @@ notification does on real hardware is known from a bench run of the tool, and is
 
 ## Measured
 
-Nothing on hardware yet beyond reading a tree. To check on a bench, on Windows and on Linux: a device pulled and plugged in
-again, a hub with devices on it power-cycled, and a device pulled while a program holds it open.
+- **A Genesys Logic hub on Windows 11, on an ARM laptop (2026-12-24), read and compared with Windows' own list.** One hub
+  in one socket is two devices: its USB 2 half (`05e3:0610`) in port 1 of the root hub, its USB 3 half (`05e3:0626`) in
+  port 2. Their compatible ids are `USB\USB20_HUB` and `USB\USB30_HUB`, with no device class, so a check for class 09
+  alone called neither a hub. The root hub above them arrived with them: before, that controller was not listed at all.
+  The location paths are ACPI ones (`ACPI(_SB_)#ACPI(URS0)#ACPI(USB0)#ACPI(RHUB)#ACPI(PRT0)`), with none through PCI.
+
+Still to check on a bench, on Windows and on Linux: a device pulled and plugged in again, a hub with devices on it
+power-cycled, and a device pulled while a program holds it open.
