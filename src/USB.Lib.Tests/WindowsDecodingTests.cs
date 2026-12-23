@@ -53,6 +53,17 @@ public sealed class WindowsDecodingTests
     }
 
     [Theory]
+    [InlineData(true, false, 0x01806400, 1)] // a Canon EOS 6D in a socket it was never in
+    [InlineData(true, false, 0, 0)] // listed, and nothing known yet
+    [InlineData(false, false, 0x0180600A, 0)] // started, a moment before the install date is written
+    [InlineData(false, true, 0x0180600A, 0)] // the same 6D, running
+    [InlineData(false, true, 0, 0)] // pulled, and listed for a moment longer; or back in a socket it was in before
+    [InlineData(false, false, 0x01806400, 28)] // no driver was found, and none is coming
+    [InlineData(false, false, null, null)] // it left while it was read
+    public void ADeviceIsBeingInstalledUntilWindowsHasStartedItOrGivenUp(bool expected, bool wasInstalled, int? status, int? problem)
+        => DeviceProperties.IsBeingInstalled(wasInstalled, status, problem).ShouldBe(expected);
+
+    [Theory]
     [InlineData(true, @"USB\USB20_HUB")] // the two halves of a Genesys Logic hub, 05e3:0610 and 05e3:0626, on Windows 11
     [InlineData(true, @"USB\USB30_HUB")]
     [InlineData(true, @"USB\Class_09&SubClass_00&Prot_01", @"USB\Class_09&SubClass_00", @"USB\Class_09")] // the older host stack

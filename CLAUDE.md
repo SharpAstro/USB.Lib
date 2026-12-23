@@ -49,5 +49,19 @@ notification does on real hardware is known from a bench run of the tool, and is
   notification. The hub has no serial number, so in the other socket its instance ids were new as well as its location
   paths (`URS0` became `URS1`), and nothing said that it was the same hub.
 
-Still to check on a bench. On Windows: a hub with devices on it pulled or power-cycled, one that is back before the tree is
-read again, and a device pulled while a program holds it open. On Linux: all of it.
+- **The hub pulled and put back into the same socket with a Canon EOS 6D on it (2026-12-24).** Four removals over 64 ms,
+  the camera first, in two notifications. Four arrivals over 2.0 s: the root hub, the hub's USB 3 half, its USB 2 half, and
+  the camera 1.7 s after that. So whatever is to call that one event has to wait far longer for the return than for the pull.
+- **A device's first time in a socket is one arrival, though Windows stamps it twice.** The 6D reports no serial number, so
+  to Windows it is a new device in every socket. Windows installs its driver each time, and starting it afterwards gives it a
+  new arrival time (10:31:52.027, then .351; 10:51:03.037, then .307). The first build took that for a drop and reported
+  arrived, left, arrived. `IsBeingInstalled` is what tells the two apart. In a socket it had been in, the camera was not
+  started either when it was first read, and there the arrival time stayed.
+- **A pulled device can be read once more, stopped.** In that same pull the hub's USB 3 half and the root hub were still listed
+  by the read after the first notification, and not started. So "not started" alone does not say that a device is new.
+- **The hub's port numbers are its sockets, counted from the cable end.** Three of them checked, 1 to 3.
+- **An arrival comes before the device can be used.** With the driver to install, Windows was done with the 6D 0.3 to 0.5 s
+  after it had listed it. A program that opens a device on its arrival has to try again for a moment.
+
+Still to check on a bench. On Windows: a hub that is back before the tree is read again, and a device pulled while a program
+holds it open. On Linux: all of it.

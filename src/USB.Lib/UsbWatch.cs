@@ -49,7 +49,8 @@ internal static class UsbWatch
 
             // Said even when nothing changed: a watch that is never told and a bus that never changes look the same from
             // outside, and only this tells them apart.
-            logger.LogDebug("USB notification: {Count} device(s) attached, {Changes} change(s)", now.Devices.Count, changes.Count);
+            logger.LogDebug("USB notification: {Count} device(s) attached, {Changes} change(s), {Installing} being installed",
+                now.Devices.Count, changes.Count, now.Devices.Count(static d => d.IsBeingInstalled));
 
             var before = known;
             known = now;
@@ -62,7 +63,8 @@ internal static class UsbWatch
                     recorded = null;
                 }
 
-                logger.LogInformation("USB {Change}: {Device} ({InstanceId})", kind, device.DisplayName, device.InstanceId);
+                logger.LogInformation("USB {Change}: {Device} ({InstanceId}){State}", kind, device.DisplayName, device.InstanceId,
+                    device.IsBeingInstalled ? ", its driver is being installed" : "");
                 yield return new UsbChange(kind, device, recorded ?? seenAt, kind is UsbChangeKind.Arrived ? now : before)
                 {
                     IsSystemTime = recorded is not null,

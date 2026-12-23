@@ -55,6 +55,10 @@ internal sealed unsafe class WindowsUsbBackend : IUsbBackend
                 || DeviceProperties.IsHub(DeviceProperties.Strings(Property(node, DEVPKEY_Device_CompatibleIds, DEVPROP_TYPE_STRING_LIST))),
             ArrivedAt = arrivedAt,
             Attachment = arrivedAt?.UtcTicks.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            IsBeingInstalled = DeviceProperties.IsBeingInstalled(
+                Date(node, DEVPKEY_Device_InstallDate) is not null,
+                DeviceProperties.UInt32(Property(node, DEVPKEY_Device_DevNodeStatus, DEVPROP_TYPE_UINT32)),
+                DeviceProperties.UInt32(Property(node, DEVPKEY_Device_ProblemCode, DEVPROP_TYPE_UINT32))),
         };
     }
 
