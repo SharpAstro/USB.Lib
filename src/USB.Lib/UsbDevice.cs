@@ -17,7 +17,10 @@ public sealed record UsbDevice(string InstanceId)
     /// <summary>The product name the device itself reports, or null when it reports none.</summary>
     public string? Product { get; init; }
 
-    /// <summary>What the system calls it, from its driver (Windows only), e.g. <c>USB-SERIAL CH340 (COM6)</c>.</summary>
+    /// <summary>
+    /// What the system calls it, from its driver (Windows only), e.g. <c>USB-SERIAL CH340 (COM6)</c>. It can be missing, or
+    /// still change, in the first second after an arrival, while the driver is installed and loaded.
+    /// </summary>
     public string? SystemName { get; init; }
 
     /// <summary>The device's own serial number, or null when it has none (a CH340 has none).</summary>
@@ -47,6 +50,12 @@ public sealed record UsbDevice(string InstanceId)
     /// one that never moved. Windows' arrival time, Linux' device number.
     /// </summary>
     internal string? Attachment { get; init; }
+
+    /// <summary>
+    /// Whether the system has yet to install the device's driver and start it for the first time, so that
+    /// <see cref="Attachment"/> may change once more without the device being attached again. Windows only.
+    /// </summary>
+    internal bool IsBeingInstalled { get; init; }
 
     /// <summary>The best name there is for a person: what the device reports, else the system's name, else its ids.</summary>
     public string DisplayName

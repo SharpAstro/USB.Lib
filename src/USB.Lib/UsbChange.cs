@@ -6,7 +6,10 @@ public enum UsbChangeKind
     /// <summary>It was already attached when the watch began.</summary>
     Present,
 
-    /// <summary>It was plugged in, or came back after its hub or its port was reset.</summary>
+    /// <summary>
+    /// It was plugged in, or came back after its hub or its port was reset. Its driver may still be loading, or be installed
+    /// for the first time, so opening the device can fail for a moment yet.
+    /// </summary>
     Arrived,
 
     /// <summary>It was unplugged, or dropped off the bus.</summary>

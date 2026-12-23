@@ -40,7 +40,10 @@ internal static unsafe partial class CfgMgr32
     public static readonly DEVPROPKEY DEVPKEY_Device_FriendlyName = new DEVPROPKEY(DeviceProperty, 14);
     public static readonly DEVPROPKEY DEVPKEY_Device_Address = new DEVPROPKEY(DeviceProperty, 30);
     public static readonly DEVPROPKEY DEVPKEY_Device_LocationPaths = new DEVPROPKEY(DeviceProperty, 37);
+    public static readonly DEVPROPKEY DEVPKEY_Device_DevNodeStatus = new DEVPROPKEY(RelationProperty, 2);
+    public static readonly DEVPROPKEY DEVPKEY_Device_ProblemCode = new DEVPROPKEY(RelationProperty, 3);
     public static readonly DEVPROPKEY DEVPKEY_Device_Parent = new DEVPROPKEY(RelationProperty, 8);
+    public static readonly DEVPROPKEY DEVPKEY_Device_InstallDate = new DEVPROPKEY(DateProperty, 100);
     public static readonly DEVPROPKEY DEVPKEY_Device_LastArrivalDate = new DEVPROPKEY(DateProperty, 102);
     public static readonly DEVPROPKEY DEVPKEY_Device_LastRemovalDate = new DEVPROPKEY(DateProperty, 103);
     public static readonly DEVPROPKEY DEVPKEY_Device_BusReportedDeviceDesc = new DEVPROPKEY(BusProperty, 4);
