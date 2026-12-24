@@ -44,6 +44,7 @@ port_empty() { ! in_port "$1"; }
 # plug <port, from 1> <serial number> <seconds>: it is pulled when the time is up.
 plug() { sudo python3 "$here/virtual-device.py" $(($1 - 1)) "$2" "$3" & }
 
+echo "kernel $(uname -r)"
 "$tool" > "$log" 2>&1 &
 watch=$!
 ended() {
