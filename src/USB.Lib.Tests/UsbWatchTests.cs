@@ -98,6 +98,26 @@ public sealed class UsbWatchTests
     }
 
     [Fact]
+    public async Task ARemovalNobodyRecordedIsNotLaterThanTheReturn()
+    {
+        await using var watch = Watch(Token);
+        await Take(watch, 4);
+
+        // Linux, read again 3 s after the hub came back: the camera is back on it, the power box is not yet.
+        var hubBack = Seen.AddSeconds(-3);
+        var cameraBack = Seen.AddSeconds(-2);
+        _bus.Plug(Rig.Again(Rig.Hub, "5", hubBack), Rig.Again(Rig.Camera, "6", cameraBack));
+        _bus.Attached.Remove(Rig.PowerBox.InstanceId);
+        _bus.Notify();
+        var changes = await Take(watch, 5);
+
+        changes.Select(c => (c.Kind, c.Device.InstanceId, c.At, c.IsSystemTime)).ShouldBe([
+            (UsbChangeKind.Left, "1-2.4", hubBack, false), (UsbChangeKind.Left, "1-2.1", hubBack, false), (UsbChangeKind.Left, "1-2", hubBack, false),
+            (UsbChangeKind.Arrived, "1-2", hubBack, true), (UsbChangeKind.Arrived, "1-2.1", cameraBack, true),
+        ]);
+    }
+
+    [Fact]
     public async Task ANotificationWithNothingChangedReportsNothing()
     {
         await using var watch = Watch(Token);

@@ -62,10 +62,12 @@ internal static class UsbWatch
                 {
                     recorded = null;
                 }
+                // With no record, the latest a removal can have been: now, or when the device or a hub above it was back.
+                var noLaterThan = kind is UsbChangeKind.Left && UsbDiff.GoneBy(device, before, now) is { } back && back < seenAt ? back : seenAt;
 
                 logger.LogInformation("USB {Change}: {Device} ({InstanceId}){State}", kind, device.DisplayName, device.InstanceId,
                     device.IsBeingInstalled ? ", its driver is being installed" : "");
-                yield return new UsbChange(kind, device, recorded ?? seenAt, kind is UsbChangeKind.Arrived ? now : before)
+                yield return new UsbChange(kind, device, recorded ?? noLaterThan, kind is UsbChangeKind.Arrived ? now : before)
                 {
                     IsSystemTime = recorded is not null,
                 };
