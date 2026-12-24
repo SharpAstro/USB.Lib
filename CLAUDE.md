@@ -28,8 +28,9 @@ notification does on real hardware is known from a bench run of the tool, and is
 - **`UsbDevice.Attachment` is what finds a device that left and came back between two reads.** It has to change on every
   attachment: Windows' arrival time, Linux' `devnum`. A platform without one misses hub resets.
 - **Subscribe before the first read**, or a device that arrives between the two is missed.
-- **Windows needs both kinds of notification.** The interface goes as soon as a device is pulled; its instance is removed
-  only when every program has closed it. The instance starts after its driver is loaded, which is after its interface came.
+- **Windows needs both kinds of notification.** By its documentation the interface goes as soon as a device is pulled, and its
+  instance is removed only when every program has closed it. The instance starts after its driver is loaded, which is after its
+  interface came. (No bench run has shown the first two apart yet: see "Measured".)
 - **Never unregister a Windows notification from its own callback**: the call waits for that callback.
 - **Parsing is pure and platform-neutral**, so it is tested on every system.
 - **Nothing here knows an astronomy device**, or any vendor's.
