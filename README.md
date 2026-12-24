@@ -35,6 +35,11 @@ await foreach (var change in UsbDevices.WatchAsync(logger, cancellationToken: ct
 - **When a hub leaves, everything on it is reported**, the hub last. It comes back hub first.
 - **`Left` still says where the device hung**: `change.Tree` is the tree as it last was with the device in it.
 - **`At` is the system's own record where it keeps one** (`IsSystemTime`), else when the watch saw the change.
+- **A removal can come seconds after the device stopped answering.** Windows recorded a hub pulled with a camera on it 2.5 s
+  after noticing it, and the watch shows nothing before that. A program whose device has just failed should wait some 3 s
+  before it takes "the hub is still there" for an answer.
+- **An arrival can come before the device can be used.** Its driver may still be loading, or be installed for the first time
+  in that socket, so a program that opens a device on its arrival has to try again for a moment.
 - **A watch that can hear nothing more throws** (`UsbException`, an `IOException`). It never goes quiet.
 
 ## What each system knows
