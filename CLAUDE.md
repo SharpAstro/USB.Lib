@@ -49,14 +49,15 @@ notification does on real hardware is known from a bench run of the tool, and is
   notification. The hub has no serial number, so in the other socket its instance ids were new as well as its location
   paths (`URS0` became `URS1`), and nothing said that it was the same hub.
 
-- **Windows records a hub pulled with a Canon EOS 6D on it 2.5 s late (2026-12-24, 2 of 2).** Its own log (event 1010 in
-  `Microsoft-Windows-Kernel-PnP/Device Management`) had the hub missing at 10:37:17.457 and 10:54:03.260. The removals are of
-  10:37:19.961 and 10:54:05.763, and the watch showed nothing before. The empty hub, and the camera pulled by itself, were
-  recorded within 8 ms. A program using the camera made no difference: live view ran the second time, and failed within 0.1 s
+- **Windows records a hub pulled with a Canon EOS 6D on it 2.5 s late (2026-12-24, 3 of 3).** Its own log (event 1010 in
+  `Microsoft-Windows-Kernel-PnP/Device Management`) had the hub missing at 10:37:17.457, 10:54:03.260 and 11:00:18.254. The
+  removals are of 10:37:19.961, 10:54:05.763 and 11:00:20.759, and the watch showed nothing before. It is not the watch that is
+  late: it heard of each change within 51 ms of its record. The empty hub, and the camera pulled by itself, were recorded
+  within 8 ms. A program using the camera made no difference: live view ran the second time, and failed within 0.1 s
   of the pull. So a program whose device fails must wait some 3 s before it asks the tree whether the hub went too, and an
   outage was up to 2.5 s longer than the recorded times say.
 - **One such pull is four removals, and one return four arrivals.** The removals are recorded within 80 ms, the camera first,
-  in two notifications. The return took 2.0 s both times: the root hub, the hub's USB 3 half, its USB 2 half, and the camera
+  in two notifications. The return took 2.0 s every time: the root hub, the hub's USB 3 half, its USB 2 half, and the camera
   1.7 s after that. The camera worked again without being switched off and on.
 - **A device's first time in a socket is one arrival, though Windows stamps it twice.** The 6D reports no serial number, so
   to Windows it is a new device in every socket. Windows installs its driver each time, and starting it afterwards gives it a
@@ -70,4 +71,8 @@ notification does on real hardware is known from a bench run of the tool, and is
 - **An arrival comes before the device can be used.** With the driver to install, Windows was done with the 6D 0.3 to 0.5 s
   after it had listed it. A program that opens a device on its arrival has to try again for a moment.
 
-Still to check on a bench. On Windows: a hub that is back at once, before the removal is recorded. On Linux: all of it.
+- **A hub that is back before the tree is read again cannot be made by hand here.** Pushed straight back in, it was listed
+  3.6 s after its removal was recorded: this socket's controller comes and goes with what is plugged into it. So nothing was
+  missed, and only `AHubThatDroppedAndCameBackBetweenTwoReadsIsStillReported` covers that case.
+
+Still to check on a bench: Linux, all of it.
