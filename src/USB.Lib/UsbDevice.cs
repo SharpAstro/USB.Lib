@@ -47,7 +47,7 @@ public sealed record UsbDevice(string InstanceId)
 
     /// <summary>
     /// Changes every time the device is attached again, so a device that left and came back between two reads is told from
-    /// one that never moved. Windows' arrival time, Linux' device number.
+    /// one that never moved. Windows' arrival time; on Linux the inode number of the device's directory in sysfs.
     /// </summary>
     internal string? Attachment { get; init; }
 
