@@ -32,10 +32,7 @@ internal static class UsbWatch
         logger.LogInformation("Watching USB: {Count} device(s) attached", known.Devices.Count);
         foreach (var device in known.Devices)
         {
-            yield return new UsbChange(UsbChangeKind.Present, device, device.ArrivedAt ?? time.GetUtcNow(), known)
-            {
-                IsSystemTime = device.ArrivedAt is not null,
-            };
+            yield return Attached(UsbChangeKind.Present, device, known, time.GetUtcNow());
         }
 
         while (await outOfDate.Reader.WaitToReadAsync(cancellationToken).ConfigureAwait(false))
@@ -45,33 +42,43 @@ internal static class UsbWatch
 
             var seenAt = time.GetUtcNow();
             var now = new UsbTree(backend.ReadDevices());
-            var changes = UsbDiff.Compare(known, now).ToList();
+            // Dated here, not as each is handed on: a caller may take seconds over one change, and by then the system may have
+            // another removal on record for the next.
+            var changes = UsbDiff.Compare(known, now)
+                .Select(change => change.Kind is UsbChangeKind.Left
+                    ? Removed(change.Device, known, now, seenAt, backend.LastRemovalOf(change.Device.InstanceId))
+                    : Attached(change.Kind, change.Device, now, seenAt))
+                .ToList();
+            known = now;
 
             // Said even when nothing changed: a watch that is never told and a bus that never changes look the same from
             // outside, and only this tells them apart.
             logger.LogDebug("USB notification: {Count} device(s) attached, {Changes} change(s), {Installing} being installed",
                 now.Devices.Count, changes.Count, now.Devices.Count(static d => d.IsBeingInstalled));
 
-            var before = known;
-            known = now;
-            foreach (var (kind, device) in changes)
+            foreach (var change in changes)
             {
-                // A record older than the attachment that ended is of an earlier removal.
-                var recorded = kind is UsbChangeKind.Arrived ? device.ArrivedAt : backend.LastRemovalOf(device.InstanceId);
-                if (kind is UsbChangeKind.Left && recorded < device.ArrivedAt)
-                {
-                    recorded = null;
-                }
-                // With no record, the latest a removal can have been: now, or when the device or a hub above it was back.
-                var noLaterThan = kind is UsbChangeKind.Left && UsbDiff.GoneBy(device, before, now) is { } back && back < seenAt ? back : seenAt;
-
-                logger.LogInformation("USB {Change}: {Device} ({InstanceId}){State}", kind, device.DisplayName, device.InstanceId,
-                    device.IsBeingInstalled ? ", its driver is being installed" : "");
-                yield return new UsbChange(kind, device, recorded ?? noLaterThan, kind is UsbChangeKind.Arrived ? now : before)
-                {
-                    IsSystemTime = recorded is not null,
-                };
+                logger.LogInformation("USB {Change}: {Device} ({InstanceId}){State}", change.Kind, change.Device.DisplayName,
+                    change.Device.InstanceId, change.Device.IsBeingInstalled ? ", its driver is being installed" : "");
+                yield return change;
             }
         }
+    }
+
+    private static UsbChange Attached(UsbChangeKind kind, UsbDevice device, UsbTree tree, DateTimeOffset seenAt)
+        => new UsbChange(kind, device, device.ArrivedAt ?? seenAt, tree) { IsSystemTime = device.ArrivedAt is not null };
+
+    /// <param name="recorded">The latest removal of the device that the system has on record, which may be another one.</param>
+    private static UsbChange Removed(UsbDevice device, UsbTree before, UsbTree now, DateTimeOffset seenAt, DateTimeOffset? recorded)
+    {
+        var goneBy = UsbDiff.GoneBy(device, before, now, seenAt);
+        // A record older than the attachment that ended is of an earlier removal, and one from after the return is of a later one.
+        var isOfAnother = recorded < device.ArrivedAt || recorded > goneBy;
+        if (recorded is { } at && !isOfAnother)
+        {
+            return new UsbChange(UsbChangeKind.Left, device, at, before) { IsSystemTime = true };
+        }
+        // With no record, the latest it can have been: now, or when the device or a hub above it was back.
+        return new UsbChange(UsbChangeKind.Left, device, goneBy is { } back && back < seenAt ? back : seenAt, before);
     }
 }

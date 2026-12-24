@@ -34,8 +34,8 @@ await foreach (var change in UsbDevices.WatchAsync(logger, cancellationToken: ct
   doubled costs nothing.
 - **When a hub leaves, everything on it is reported**, the hub last. It comes back hub first.
 - **`Left` still says where the device hung**: `change.Tree` is the tree as it last was with the device in it.
-- **`At` is the system's own record where it keeps one** (`IsSystemTime`), else when the watch saw the change. `Left` is never
-  later than the `Arrived` of the same device's return, even when the watch saw both at once.
+- **`At` is the system's own record where it keeps one** (`IsSystemTime`), else when the watch saw the change. A
+  device that left and came back between two reads of the tree has a `Left` that is not later than its `Arrived`.
 - **A removal can come seconds after the device stopped answering.** Windows recorded a hub pulled with a camera on it 2.5 s
   after noticing it, and the watch shows nothing before that. A program whose device has just failed should wait some 3 s
   before it takes "the hub is still there" for an answer.
@@ -50,8 +50,10 @@ await foreach (var change in UsbDevices.WatchAsync(logger, cancellationToken: ct
 | Read from | the device tree (cfgmgr32) | sysfs |
 | Told by | `CM_Register_Notification` | netlink device events, after udev where it runs |
 | Time of arrival | recorded by the system | worked out from how long it has been connected |
-| Time of removal | recorded by the system | when the watch saw it, or when the device came back if that was before |
+| Time of removal | recorded by the system | when the watch saw it, or when it or a hub above it came back if that was before |
 | `InstanceId` | the device instance id | the sysfs name, which is only the socket |
+
+On Linux it needs glibc 2.28 or musl 1.2.5 (for `statx`), which every distribution that .NET 10 supports has.
 
 macOS is not supported yet: every call throws `PlatformNotSupportedException`, and `UsbDevices.IsSupported` is false.
 

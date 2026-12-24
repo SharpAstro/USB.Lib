@@ -98,6 +98,52 @@ public sealed class UsbWatchTests
     }
 
     [Fact]
+    public async Task ARemovalRecordedAfterTheReturnIsNotThisOne()
+    {
+        await using var watch = Watch(Token);
+        await Take(watch, 4);
+
+        // The hub is back at 07:00:38, and it drops again before the record of the first drop is read.
+        var back = Rig.Start.AddSeconds(38);
+        _bus.Plug(Rig.Again(Rig.Hub, "5", back), Rig.Again(Rig.Camera, "6", back), Rig.Again(Rig.PowerBox, "7", back));
+        foreach (var device in new[] { Rig.Hub, Rig.Camera, Rig.PowerBox })
+        {
+            _bus.Removals[device.InstanceId] = back.AddSeconds(2);
+        }
+        _bus.Notify();
+        var changes = await Take(watch, 6);
+
+        changes.ShouldAllBe(c => c.At == back);
+        changes.ShouldAllBe(c => c.IsSystemTime == (c.Kind == UsbChangeKind.Arrived));
+    }
+
+    [Fact]
+    public async Task ACallerThatTakesItsTimeStillGetsTheTimesOfThisRemoval()
+    {
+        await using var watch = Watch(Token);
+        await Take(watch, 4);
+
+        var left = Rig.Start.AddSeconds(36);
+        UsbDevice[] onTheHub = [Rig.PowerBox, Rig.Camera, Rig.Hub];
+        foreach (var device in onTheHub)
+        {
+            _bus.Attached.Remove(device.InstanceId);
+            _bus.Removals[device.InstanceId] = left;
+        }
+        _bus.Notify();
+        var changes = await Take(watch, 1);
+
+        // While the caller closes the first device, the hub comes back and drops once more.
+        foreach (var device in onTheHub)
+        {
+            _bus.Removals[device.InstanceId] = left.AddSeconds(20);
+        }
+        changes.AddRange(await Take(watch, 2));
+
+        changes.Select(c => (c.Device, c.At, c.IsSystemTime)).ShouldBe(onTheHub.Select(device => (device, left, true)));
+    }
+
+    [Fact]
     public async Task ARemovalNobodyRecordedIsNotLaterThanTheReturn()
     {
         await using var watch = Watch(Token);

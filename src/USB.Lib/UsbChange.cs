@@ -20,8 +20,8 @@ public enum UsbChangeKind
 /// <param name="Kind">What happened.</param>
 /// <param name="Device">The device. For <see cref="UsbChangeKind.Left"/>, as it was last read while it was attached.</param>
 /// <param name="At">
-/// When it happened: the time the system recorded where it records one, else when the watch saw it. A removal seen only
-/// after the device, or a hub above it, was back has the time of that return. See <see cref="IsSystemTime"/>.
+/// When it happened: the time the system recorded where it records one, else when the watch saw it. A removal without a
+/// record, seen only after the device or a hub above it was back, has the time of that return. See <see cref="IsSystemTime"/>.
 /// </param>
 /// <param name="Tree">
 /// The tree with the device in it: as it is now for an arrival, as it last was for a removal. So
