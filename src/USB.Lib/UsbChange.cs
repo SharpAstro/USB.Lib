@@ -20,8 +20,8 @@ public enum UsbChangeKind
 /// <param name="Kind">What happened.</param>
 /// <param name="Device">The device. For <see cref="UsbChangeKind.Left"/>, as it was last read while it was attached.</param>
 /// <param name="At">
-/// When it happened: the time the system recorded where it records one, else when the watch saw it. See
-/// <see cref="IsSystemTime"/>.
+/// When it happened: the time the system recorded where it records one, else when the watch saw it. A removal seen only
+/// after the device, or a hub above it, was back has the time of that return. See <see cref="IsSystemTime"/>.
 /// </param>
 /// <param name="Tree">
 /// The tree with the device in it: as it is now for an arrival, as it last was for a removal. So
@@ -29,6 +29,6 @@ public enum UsbChangeKind
 /// </param>
 public sealed record UsbChange(UsbChangeKind Kind, UsbDevice Device, DateTimeOffset At, UsbTree Tree)
 {
-    /// <summary>True when <see cref="At"/> is the system's own record, false when it is when the watch saw the change.</summary>
+    /// <summary>True when <see cref="At"/> is the system's own record, false when the watch worked it out from what it saw.</summary>
     public bool IsSystemTime { get; init; }
 }
