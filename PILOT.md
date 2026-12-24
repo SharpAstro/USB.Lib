@@ -36,11 +36,12 @@ Always `-c Release`, as CI does. Run from the repo root.
 
 ```bash
 dotnet build USB.Lib.slnx -c Release
-dotnet test --project src/USB.Lib.Tests -c Release --no-build --filter "FullyQualifiedName~<Name>"
+dotnet test --project src/USB.Lib.Tests -c Release --no-build --filter-class "SharpAstro.Usb.Tests.<Class>"
 ```
 
-- Tests are xunit.v3 with Shouldly on Microsoft.Testing.Platform, so the project goes behind `--project`. The whole suite is
-  CI's; a leg runs the tests of its change.
+- Tests are xunit.v3 with Shouldly on Microsoft.Testing.Platform, so the project goes behind `--project`, and tests are
+  picked with `--filter-class` or `--filter-method`: the node refuses `--filter` here. The whole suite is CI's; a leg runs
+  the tests of its change.
 - The tests are all in memory: no real device, process or wait. `FakeBackend` stands in for a platform, `ILinuxFileSystem` for
   sysfs, and time is the injected `TimeProvider`.
 - A fix for something seen on a bench has a test with the ids or names as they were read there.
