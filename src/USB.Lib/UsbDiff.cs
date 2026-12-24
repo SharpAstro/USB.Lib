@@ -27,11 +27,12 @@ internal static class UsbDiff
 
     /// <summary>
     /// The latest <paramref name="left"/> can have been gone by, as far as the new tree tells: it, or a hub it hung off, was
-    /// attached again at that time. Null when none of them is back, or the system does not say when.
+    /// attached again at that time, or by <paramref name="seenAt"/> where the system does not say when. Null when none of them
+    /// is back.
     /// </summary>
-    public static DateTimeOffset? GoneBy(UsbDevice left, UsbTree before, UsbTree after)
+    public static DateTimeOffset? GoneBy(UsbDevice left, UsbTree before, UsbTree after, DateTimeOffset seenAt)
         => before.HubsAbove(left).Prepend(left)
-            .Min(was => after.Find(was.InstanceId) is { } now && WasAttachedAgain(was, now) ? now.ArrivedAt : null);
+            .Min(was => after.Find(was.InstanceId) is { } now && WasAttachedAgain(was, now) ? now.ArrivedAt ?? seenAt : (DateTimeOffset?)null);
 
     /// <summary>
     /// Told by the <see cref="UsbDevice.Attachment"/>, except for a device whose driver was being installed: Windows gives it a
