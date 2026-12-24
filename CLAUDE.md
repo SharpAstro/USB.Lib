@@ -83,10 +83,12 @@ in a virtual machine, not on a system someone is using.
   3.6 s after its removal was recorded: this socket's controller comes and goes with what is plugged into it. So nothing was
   missed, and only `AHubThatDroppedAndCameBackBetweenTwoReadsIsStillReported` covers that case.
 
-- **Linux, with the virtual device on GitHub's Ubuntu runner (2026-12-24).** Ten changes, each reported once: a controller that
-  came, a device plugged in and pulled, and a controller that went with a device on it. A device pulled and put back while the
-  watch was stopped (SIGSTOP) was reported as left and arrived, by its new `devnum`: the case above that no hand is quick enough
-  for. An arrival was reported 0.24 s after the kernel had seen the plug, which is how long it took to ask the device who it
-  is. Reading the tree as a device was leaving took 0.1 s, and a removal's time is from before that read.
+- **Linux, with the virtual device on GitHub's Ubuntu runner (2026-12-24, kernel 7.0).** Sixteen changes, each reported once: a
+  controller that came, a device plugged in and pulled, and a controller that went with a device on it. Two more were made
+  while the watch was stopped (SIGSTOP), the case above that no hand is quick enough for. One was a device pulled and put
+  back. The other was a controller taken from its driver and given back with a device on it: both root hubs and the device
+  had the names and the `devnum` they had before (1, 1 and 2), and only their inode numbers were new. An arrival was reported
+  0.24 s after the kernel had seen the plug, which is how long it took to ask the device who it is. Reading the tree as a
+  device was leaving took 0.1 s, and a removal's time is from before that read.
 
 Still to check on a bench: Linux with real hardware, above all a hub with devices on it, and how late a pull is reported there.
