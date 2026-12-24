@@ -40,6 +40,16 @@ wait_for() {
 reported() { [ "$(grep -cE "$2" "$log")" -ge "$1" ]; } # <times> <pattern>
 in_port() { compgen -G "/sys/bus/usb/devices/*-$1" > /dev/null; }
 port_empty() { ! in_port "$1"; }
+controller_gone() { ! compgen -G "/sys/devices/platform/vhci_hcd.0/usb*" > /dev/null; }
+
+# Every device's name, the number its bus gave it, and the inode number of its directory.
+numbers() {
+    local path
+    for path in /sys/bus/usb/devices/*; do
+        case "$path" in *:*) continue ;; esac
+        echo "    $(basename "$path"): devnum $(cat "$path/devnum"), inode $(stat -Lc %i "$path")"
+    done
+}
 
 # plug <port, from 1> <serial number> <seconds>: it is pulled when the time is up.
 plug() { sudo python3 "$here/virtual-device.py" $(($1 - 1)) "$2" "$3" & }
@@ -61,14 +71,33 @@ sudo modprobe vhci_hcd
 wait_for "its USB 2 root hub arrives" reported 1 'Arrived 1d6b:0002 .*\(hub\)'
 wait_for "its USB 3 root hub arrives" reported 1 'Arrived 1d6b:0003 .*\(hub\)'
 
-echo "--- a device is plugged in, then pulled"
-plug 1 bench-1 3
+echo "--- a device is plugged in"
+plug 1 bench-1 30
 wait_for "it arrives, in port 1" reported 1 "Arrived port 1: $device .*serial bench-1"
+
+echo "--- the controller is taken from its driver and given back while the watch is not looking"
+numbers
+kill -STOP "$watch"
+sudo tee /sys/bus/platform/drivers/vhci_hcd/unbind <<< vhci_hcd.0 > /dev/null
+wait_for "all of it is gone" controller_gone
+sudo tee /sys/bus/platform/drivers/vhci_hcd/bind <<< vhci_hcd.0 > /dev/null
+plug 1 bench-1 5
+wait_for "all of it is back" in_port 1
+numbers
+kill -CONT "$watch"
+wait_for "the watch says that the device left" reported 1 "Left +port 1: $device .*serial bench-1"
+wait_for "that the USB 2 root hub left" reported 1 'Left +1d6b:0002'
+wait_for "that the USB 3 root hub left" reported 1 'Left +1d6b:0003'
+wait_for "that the USB 2 root hub arrived again" reported 2 'Arrived 1d6b:0002 .*\(hub\)'
+wait_for "that the USB 3 root hub arrived again" reported 2 'Arrived 1d6b:0003 .*\(hub\)'
+wait_for "and that the device did" reported 2 "Arrived port 1: $device .*serial bench-1"
 tree="$("$tool" --once)"
 echo "$tree"
 grep -qE "^  port 1: $device" <<< "$tree" || fail "the tree does not have it below its hub"
 [ "$(grep -c ' at /sys/' <<< "$tree")" = "$(find /sys/bus/usb/devices/ -mindepth 1 ! -name '*:*' | wc -l)" ] || fail "the tree is not what sysfs lists"
-wait_for "it leaves" reported 1 "Left +port 1: $device .*serial bench-1"
+
+echo "--- the device is pulled"
+wait_for "it leaves" reported 2 "Left +port 1: $device .*serial bench-1"
 
 echo "--- a device is pulled and put back while the watch is not looking"
 plug 3 bench-2 2
@@ -84,11 +113,11 @@ wait_for "and that it arrived again" reported 2 "Arrived port 3: $device .*seria
 echo "--- the controller goes, with that device on it"
 sudo modprobe -r vhci_hcd
 wait_for "the device leaves" reported 2 "Left +port 3: $device .*serial bench-2"
-wait_for "the USB 2 root hub leaves" reported 1 'Left +1d6b:0002'
-wait_for "the USB 3 root hub leaves" reported 1 'Left +1d6b:0003'
+wait_for "the USB 2 root hub leaves" reported 2 'Left +1d6b:0002'
+wait_for "the USB 3 root hub leaves" reported 2 'Left +1d6b:0003'
 
 echo "--- the watch ends"
 kill -INT "$watch"
 wait "$watch" || fail "the watch ended with exit code $?"
-[ "$(grep -cE ' (Arrived|Left) ' "$log")" = 10 ] || fail "there were ten changes, and the watch reported another number"
-echo "ok: ten changes, each reported once"
+[ "$(grep -cE ' (Arrived|Left) ' "$log")" = 16 ] || fail "there were sixteen changes, and the watch reported another number"
+echo "ok: sixteen changes, each reported once"

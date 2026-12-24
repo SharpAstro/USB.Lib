@@ -67,7 +67,7 @@ internal sealed partial class UeventSubscription : IAsyncDisposable
         var descriptor = OpenNetlink(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_KOBJECT_UEVENT);
         if (descriptor < 0)
         {
-            throw Refused("open the kernel's device events");
+            throw LinuxError.Refused("open the kernel's device events");
         }
         var handle = new SafeSocketHandle(descriptor, ownsHandle: true);
         try
@@ -77,7 +77,7 @@ internal sealed partial class UeventSubscription : IAsyncDisposable
             var address = new sockaddr_nl { nl_family = AF_NETLINK, nl_groups = File.Exists("/run/udev/control") ? GroupUdev : GroupKernel };
             if (Bind(descriptor, &address, (uint)sizeof(sockaddr_nl)) != 0)
             {
-                throw Refused("listen to the kernel's device events");
+                throw LinuxError.Refused("listen to the kernel's device events");
             }
             return new Socket(handle);
         }
@@ -87,9 +87,6 @@ internal sealed partial class UeventSubscription : IAsyncDisposable
             throw;
         }
     }
-
-    private static UsbException Refused(string what)
-        => new UsbException($"Linux would not {what}: {Marshal.GetLastPInvokeErrorMessage()} (errno {Marshal.GetLastPInvokeError()}).");
 
     private const int AF_NETLINK = 16;
     private const int SOCK_RAW = 3;

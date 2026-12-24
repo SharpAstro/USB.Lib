@@ -30,7 +30,10 @@ in a virtual machine, not on a system someone is using.
 - **A notification is only a reason to read the tree again.** A backend never reports an arrival or a removal itself.
   Adding a platform means a read and a "something may have changed", nothing more.
 - **`UsbDevice.Attachment` is what finds a device that left and came back between two reads.** It has to change on every
-  attachment: Windows' arrival time, Linux' `devnum`. A platform without one misses hub resets.
+  attachment: Windows' arrival time, and on Linux the inode number of the device's directory in sysfs. Not `devnum`: a
+  root hub is always 1, and a controller that comes back counts what is on it from 2 again. A platform without such a mark
+  misses hub resets. It changes once more than it should where Windows installs a driver, which is what
+  `IsBeingInstalled` is for (see "Measured").
 - **Subscribe before the first read**, or a device that arrives between the two is missed.
 - **Windows needs both kinds of notification.** By its documentation the interface goes as soon as a device is pulled, and its
   instance is removed only when every program has closed it. The instance starts after its driver is loaded, which is after its

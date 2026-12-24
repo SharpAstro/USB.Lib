@@ -15,6 +15,7 @@ public sealed class LinuxBackendTests
         ["1-2.4/idVendor"] = "04a9", ["1-2.4/idProduct"] = "3215", ["1-2.4/devnum"] = "7", ["1-2.4/bDeviceClass"] = "00",
         ["1-2.4/product"] = "Canon Digital Camera", ["1-2.4/serial"] = "0123456789AB", ["1-2.4/power/connected_duration"] = "90000",
         ["1-2.4:1.0/bInterfaceClass"] = "06",
+        Inodes = { ["usb1"] = 4100, ["1-2"] = 4200, ["1-2.4"] = 4300 },
     };
 
     private UsbTree Read() => new UsbTree(new LinuxUsbBackend(_sys, new StoppedClock(Now)).ReadDevices());
@@ -39,7 +40,7 @@ public sealed class LinuxBackendTests
         camera.Product.ShouldBe("Canon Digital Camera");
         camera.SerialNumber.ShouldBe("0123456789AB");
         camera.ArrivedAt.ShouldBe(Now.AddSeconds(-90));
-        camera.Attachment.ShouldBe("7");
+        camera.Attachment.ShouldBe("4300");
         camera.LocationPath.ShouldBe("/sys/devices/1-2.4");
     }
 
@@ -50,6 +51,35 @@ public sealed class LinuxBackendTests
         _sys.Remove("1-2.4/idVendor");
 
         Read().Find("1-2.4").ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("usb1")]
+    [InlineData("1-2")]
+    public void ADeviceThatCameBackWithTheSameNumberWasAttachedAgain(string name)
+    {
+        // A controller that is taken from its driver and given back has the same bus number, its root hub is device 1 again,
+        // and the first device on it device 2. Only the directory is another one.
+        var before = Read();
+        _sys.Inodes[name] = 5000;
+
+        UsbDiff.Compare(before, Read()).Select(c => (c.Kind, c.Device.InstanceId))
+            .ShouldBe([(UsbChangeKind.Left, name), (UsbChangeKind.Arrived, name)]);
+    }
+
+    [Fact]
+    public void ASocketThatChangesHandsDuringTheReadIsLeftToTheNextOne()
+    {
+        _sys.OnReadText = file =>
+        {
+            if (file == "1-2.4/serial")
+            {
+                _sys.Inodes["1-2.4"] = 5000;
+            }
+        };
+
+        Read().Find("1-2.4").ShouldBeNull();
+        Read().Find("1-2.4").ShouldNotBeNull().Attachment.ShouldBe("5000");
     }
 
     [Theory]
@@ -75,12 +105,25 @@ public sealed class LinuxBackendTests
     {
         private const string Root = "/sys/bus/usb/devices";
 
+        /// <summary>The inode number of each device's directory, by the device's name.</summary>
+        public Dictionary<string, ulong> Inodes { get; } = new Dictionary<string, ulong>();
+
+        /// <summary>Runs before a file is read, with "device/file".</summary>
+        public Action<string>? OnReadText { get; set; }
+
         public IEnumerable<string> List(string directory)
             => directory == Root ? Keys.Select(key => key[..key.IndexOf('/')]).Append("1-2.4").Distinct() : [];
 
         public string? ResolveLink(string path) => path.Replace(Root, "/sys/devices");
 
-        public string? ReadText(string path) => this.GetValueOrDefault(path[(Root.Length + 1)..]);
+        public string? ReadText(string path)
+        {
+            var file = path[(Root.Length + 1)..];
+            OnReadText?.Invoke(file);
+            return this.GetValueOrDefault(file);
+        }
+
+        public ulong? InodeOf(string path) => Inodes.TryGetValue(path[(Root.Length + 1)..], out var inode) ? inode : null;
     }
 
     private sealed class StoppedClock(DateTimeOffset now) : TimeProvider

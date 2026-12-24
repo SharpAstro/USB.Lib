@@ -32,12 +32,12 @@ internal sealed class LinuxUsbBackend(ILinuxFileSystem fs, TimeProvider time) : 
     {
         var directory = $"{DevicesDirectory}/{name}";
         // Every device has both. One without them has left since the list was made.
-        if (Hex(fs.ReadText($"{directory}/idVendor")) is not { } vendorId || fs.ReadText($"{directory}/devnum") is not { } deviceNumber)
+        if (fs.InodeOf(directory) is not { } inode || Hex(fs.ReadText($"{directory}/idVendor")) is not { } vendorId)
         {
             return null;
         }
         var (parent, port) = Socket(name);
-        return new UsbDevice(name)
+        var device = new UsbDevice(name)
         {
             VendorId = vendorId,
             ProductId = Hex(fs.ReadText($"{directory}/idProduct")),
@@ -48,9 +48,13 @@ internal sealed class LinuxUsbBackend(ILinuxFileSystem fs, TimeProvider time) : 
             LocationPath = fs.ResolveLink(directory),
             IsHub = fs.ReadText($"{directory}/bDeviceClass") == "09",
             ArrivedAt = ArrivedAt(directory),
-            // The bus gives every device it finds the next number, so the same device in the same socket gets another one.
-            Attachment = deviceNumber,
+            // sysfs numbers all it adds from one running count, so the same device in the same socket gets another one. Not
+            // devnum: every root hub has 1, and a controller that comes back counts what is on it from 2 again.
+            Attachment = inode.ToString(CultureInfo.InvariantCulture),
         };
+        // Another inode by now: a second device is in the socket, and this describes half of each. Left out, the first is
+        // reported as gone, and the second is found by the read that its own arrival asks for.
+        return fs.InodeOf(directory) == inode ? device : null;
     }
 
     /// <summary>
