@@ -15,6 +15,10 @@ dotnet run --project src/USB.Lib.Tool -- --once    # this computer's own tree
 The tests are all in memory. The platforms' real calls are made by the tool only, which CI runs once on each system. What a
 notification does on real hardware is known from a bench run of the tool, and is written under "Measured" below.
 
+On Linux CI also runs `bench/linux.sh`, which plugs a device made of software (`bench/virtual-device.py`) into the kernel's own
+virtual USB controller, so there the netlink socket and sysfs are the real ones. It loads and unloads a kernel module: run it
+in a virtual machine, not on a system someone is using.
+
 ## Layout
 
 - `UsbDevices` (`Read`, `WatchAsync`), `UsbTree`, `UsbDevice`, `UsbChange`, `UsbException`: the public API.
@@ -76,4 +80,10 @@ notification does on real hardware is known from a bench run of the tool, and is
   3.6 s after its removal was recorded: this socket's controller comes and goes with what is plugged into it. So nothing was
   missed, and only `AHubThatDroppedAndCameBackBetweenTwoReadsIsStillReported` covers that case.
 
-Still to check on a bench: Linux, all of it.
+- **Linux, with the virtual device on GitHub's Ubuntu runner (2026-12-24).** Ten changes, each reported once: a controller that
+  came, a device plugged in and pulled, and a controller that went with a device on it. A device pulled and put back while the
+  watch was stopped (SIGSTOP) was reported as left and arrived, by its new `devnum`: the case above that no hand is quick enough
+  for. An arrival was reported 0.24 s after the kernel had seen the plug, which is how long it took to ask the device who it
+  is. Reading the tree as a device was leaving took 0.1 s, and a removal's time is from before that read.
+
+Still to check on a bench: Linux with real hardware, above all a hub with devices on it, and how late a pull is reported there.
