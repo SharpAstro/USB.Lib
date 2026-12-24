@@ -52,6 +52,10 @@ jobs:
     - name: Read this runner's own USB tree
       # The tests run on fakes, so this is the one step that makes the platform's real calls.
       run: dotnet run --project src/USB.Lib.Tool -c $BUILD_CONF --no-build -- --once
+    - name: Plug a virtual device into this runner's kernel
+      # The runner has no USB of its own, so this is where the Linux half meets a kernel with something to report.
+      if: matrix.os == 'ubuntu-latest'
+      run: bench/linux.sh
     - name: Upload NuGet package
       if: matrix.os == 'ubuntu-latest'
       uses: actions/upload-artifact@v7
